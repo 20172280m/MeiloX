@@ -209,15 +209,24 @@ class ScriptRuntime @Inject constructor(@ApplicationContext private val context:
                             val gson = Gson()
                             val entropy = SecureRandom()
                             var state: JsonElement? = null
+                            val neteaseFacts = if (manifest.id == BundledSourceProvisioner.NETEASE_ID) {
+                                com.ljyh.mei.data.network.NeteaseDeviceFacts.of(context)
+                            } else {
+                                null
+                            }
                             repeat(5) { hop ->
                                 guard()
                                 val pluginContext = newContext(manifest, configuration, storage, entropy, verifiedUserId, readOnlyStorage).apply {
                                     add("device", JsonObject().apply {
                                         addProperty("installationId", ScriptPlatformSdk.installationDeviceId(context, "script:${manifest.id}:default"))
-                                        addProperty("resolution", context.resources.displayMetrics.let { "${it.widthPixels}x${it.heightPixels}" })
-                                        addProperty("osVersion", android.os.Build.VERSION.RELEASE)
-                                        addProperty("model", android.os.Build.MODEL)
-                                        addProperty("brand", android.os.Build.BRAND)
+                                        addProperty(
+                                            "resolution",
+                                            neteaseFacts?.let { "${it.screenWidth}x${it.screenHeight}" }
+                                                ?: context.resources.displayMetrics.let { "${it.widthPixels}x${it.heightPixels}" },
+                                        )
+                                        addProperty("osVersion", neteaseFacts?.osRelease ?: android.os.Build.VERSION.RELEASE)
+                                        addProperty("model", neteaseFacts?.model ?: android.os.Build.MODEL)
+                                        addProperty("brand", neteaseFacts?.brand ?: android.os.Build.BRAND)
                                         addProperty("processName", context.applicationInfo.processName ?: context.packageName)
                                         addProperty("pid", android.os.Process.myPid())
                                         addProperty("processEpoch", processEpoch)
